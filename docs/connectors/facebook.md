@@ -36,11 +36,26 @@ For a step-by-step version, see the [self-hosting guide](../self-hosting/meta-ap
 
 1. In the [Meta for Developers](https://developers.facebook.com/) dashboard,
    create an app of the **Business** type.
-2. Add the **Facebook Login for Business** product (or **Facebook Login**) and
-   the **Webhooks** product.
-3. Under Facebook Login, add this **Valid OAuth Redirect URI**, with your
-   `PUBLIC_WEB_URL` (an origin with no path, for example
-   `https://app.example.com`):
+2. Meta's current dashboard is organized around **use cases**, not a flat
+   products list. Add the **"Manage everything on your Page"** use case (the
+   Pages API). Do not pick **"Authenticate and request data from users with
+   Facebook Login"** -- that is a consumer use case with only consumer-profile
+   permissions, and it cannot be extended with Pages permissions afterwards
+   ("Create a new app if use cases you want to add aren't available"); if you
+   start there, create a fresh app instead. If you also want private replies
+   (`pages_messaging`), add the **"Engage with customers on Messenger from
+   Meta"** use case as well. Without it the authorization dialog refuses with
+   `Invalid Scopes: pages_messaging` for the whole request, because
+   FeedBouncer asks for all six permissions together and aborts if any one is
+   invalid (see [Permissions requested and why](#permissions-requested-and-why)).
+3. Under **Settings**, **Basic**, add your instance's domain (for example
+   `app.example.com`) to **App Domains**. Meta checks this separately from the
+   OAuth redirect URI in the next step; without it, Facebook's login dialog
+   fails with "Can't load URL -- the domain of this URL isn't included in the
+   app's domains."
+4. Under the Pages use case's Facebook Login settings, add this **Valid OAuth
+   Redirect URI**, with your `PUBLIC_WEB_URL` (an origin with no path, for
+   example `https://app.example.com`):
 
    ```text
    ${PUBLIC_WEB_URL}/api/v1/oauth/facebook/callback
@@ -51,7 +66,8 @@ For a step-by-step version, see the [self-hosting guide](../self-hosting/meta-ap
    FeedBouncer session, so the browser must reach it on the same origin it
    signed in on.
 
-4. Under Webhooks, choose the **Page** object and set the callback URL to:
+5. Under Webhooks, choose the **Page** object (the object selector can default
+   to something else, such as User -- check it) and set the callback URL to:
 
    ```text
    ${PUBLIC_WEB_URL}/api/v1/webhooks/facebook
@@ -64,7 +80,7 @@ For a step-by-step version, see the [self-hosting guide](../self-hosting/meta-ap
    host, use that host instead. There is no separate public API URL setting.
    Meta requires HTTPS for the callback.
 
-5. Turn on **Require App Secret** (Settings, Advanced). FeedBouncer sends
+6. Turn on **Require App Secret** (Settings, Advanced). FeedBouncer sends
    `appsecret_proof` with every Graph call, so this is safe to require.
 
 The Page itself is subscribed to the app by FeedBouncer, not by hand: connecting
@@ -80,10 +96,14 @@ field, and disconnecting queues the matching unsubscribe.
 | `FACEBOOK_WEBHOOK_VERIFY_TOKEN` | with the app id | Echoed by Meta in the webhook handshake. At least 20 characters. `FACEBOOK_WEBHOOK_VERIFY_TOKEN_FILE` is supported.        |
 | `FACEBOOK_GRAPH_API_VERSION`    | no              | Graph API version, `vNN.0` form. Default `v26.0`.                                                                          |
 
-Both the API and the worker need the app id and secret. The API also needs the
-verify token for the handshake. Set all three on both so a deployment has one
-configuration. The app secret also verifies webhook signatures, so it must be
-the secret of the app that sends the webhooks.
+Both the API and the worker need the app id and secret. Only the API's webhook
+route reads the verify token; the worker never handles webhooks and runs fine
+without it. Setting all three on both is still the simplest deployment (one
+configuration, no harm from the unused value on the worker), but a deployment
+that scopes secrets per service (for example by least privilege) can grant
+`FACEBOOK_WEBHOOK_VERIFY_TOKEN` to the API only. The app secret also verifies
+webhook signatures, so it must be the secret of the app that sends the
+webhooks.
 
 When Facebook is configured the worker also requires `SMTP_URL` and
 `PUBLIC_WEB_URL` (reconnect notices are emailed from it; without Facebook they
@@ -107,6 +127,12 @@ missing. No partial connection is created.
 | `pages_manage_engagement` | Hide and unhide, delete, public replies, and banning or unbanning an author.      |
 | `pages_manage_metadata`   | Subscribing the Page to the app's `feed` webhook (and removing the subscription). |
 | `pages_messaging`         | Private replies to comments.                                                      |
+
+`pages_messaging` is only granted once the app also has the **"Engage with
+customers on Messenger from Meta"** use case added (see
+[Create the Meta app](#create-the-meta-app)); without it, Facebook's
+authorization dialog refuses the entire request with
+`Invalid Scopes: pages_messaging`, not just that one permission.
 
 Which rule steps need which permission, and what happens when one is missing,
 is in [actions.md](../moderation/actions.md#platform-support).

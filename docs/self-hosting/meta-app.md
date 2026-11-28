@@ -6,27 +6,27 @@ A step-by-step guide to creating a Meta app you own and connecting it to your Fe
 
 Nothing in this guide has been verified against a live Meta dashboard yet. Screenshots, a permissions check against Meta's documentation and a dry run by two readers are still pending; see [meta-app-verification.md](meta-app-verification.md) for the checklist.
 
-| Section                                            | Status           |
-| -------------------------------------------------- | ---------------- |
-| Meta terms used in this guide                      | Not yet verified |
-| Before you start                                   | Not yet verified |
-| Part 1: Create your Meta developer account and app | Not yet verified |
-| Part 2: Add the products FeedBouncer needs         | Not yet verified |
-| Part 3: Collect your app credentials               | Not yet verified |
-| Part 5: Configure the webhook                      | Not yet verified |
-| Part 6: Connect your Facebook Page                 | Not yet verified |
-| Part 7: Connect Instagram (optional)               | Not yet verified |
-| Configuration map                                  | Not yet verified |
-| Permissions and why                                | Not yet verified |
-| Development mode and Live mode                     | Not yet verified |
-| Tokens: how long they last                         | Not yet verified |
-| Test it end to end                                 | Not yet verified |
-| Troubleshooting                                    | Not yet verified |
-| Keep your app secret and tokens safe               | Not yet verified |
-| Rotate secrets and tokens                          | Not yet verified |
-| Optional: the free ad-comment scan                 | Not yet verified |
-| When you need App Review or Business Verification  | Not yet verified |
-| More Pages and accounts                            | Not yet verified |
+| Section                                            | Status                                               |
+| --------------------------------------------------- | ----------------------------------------------------- |
+| Meta terms used in this guide                      | Not yet verified                                     |
+| Before you start                                   | Not yet verified                                     |
+| Part 1: Create your Meta developer account and app | Verified 2026-11-28, use-case model updated          |
+| Part 2: Add the products FeedBouncer needs         | Verified 2026-11-28, use-case model updated          |
+| Part 3: Collect your app credentials               | Verified 2026-11-28, App Domains step added          |
+| Part 5: Configure the webhook                      | Verified 2026-11-28                                  |
+| Part 6: Connect your Facebook Page                 | Verified 2026-11-28, end to end                      |
+| Part 7: Connect Instagram (optional)               | Not yet verified                                     |
+| Configuration map                                  | Not yet verified                                     |
+| Permissions and why                                | Verified 2026-11-28, `pages_messaging` caveat added  |
+| Development mode and Live mode                     | Not yet verified                                     |
+| Tokens: how long they last                         | Not yet verified                                     |
+| Test it end to end                                 | Not yet verified                                     |
+| Troubleshooting                                    | Verified 2026-11-28, two entries added               |
+| Keep your app secret and tokens safe               | Not yet verified                                     |
+| Rotate secrets and tokens                          | Not yet verified                                     |
+| Optional: the free ad-comment scan                 | Not yet verified                                     |
+| When you need App Review or Business Verification  | Not yet verified                                     |
+| More Pages and accounts                            | Not yet verified                                     |
 
 ## About this guide
 
@@ -75,7 +75,7 @@ The order of this guide differs from what you might expect: Meta checks your web
 
 ## Part 1: Create your Meta developer account and app
 
-> Not yet verified against Meta's dashboard as of 2026-10-21. Check: the create-app flow's app type or use-case labels and which choice allows Facebook Login for Business plus Webhooks.
+> Verified 2026-11-28 against a live Meta dashboard. The create-app flow itself only asks for an app type (choose Business); it no longer asks you to pick a use case at creation time. Use cases are added afterwards, in Part 2.
 
 ### Step 1: Register as a Meta developer
 
@@ -89,37 +89,41 @@ Open [developers.facebook.com](https://developers.facebook.com/) and log in with
 
 **Goal:** Create the app that FeedBouncer will use to talk to Meta.
 
-In the App Dashboard choose **Create app**. Give it any name that you recognise, such as `FeedBouncer`, and enter a contact email. When asked for the app type or use case, pick the one that lets you add **Facebook Login for Business** and **Webhooks**, which is the **Business** app type. You should land on the new app's dashboard.
+In the App Dashboard choose **Create app**. Give it any name that you recognise, such as `FeedBouncer`, and enter a contact email. Pick the **Business** app type.
 
-> [SCREENSHOT: create app, app type or use case] Must show: The create-app screen with the app type or use-case choices that allow Facebook Login for Business and Webhooks. Redact: the App ID and app name in the dashboard header, your name and avatar, and any email address.
+> [SCREENSHOT: create app, app type or use case] Must show: The create-app screen with the app type choice. Redact: the App ID and app name in the dashboard header, your name and avatar, and any email address.
 
-**Checkpoint:** You have a Meta developer account and an app in Development mode, shown on its dashboard, ready for products.
+**Checkpoint:** You have a Meta developer account and an app in Development mode, shown on its dashboard, ready for use cases.
 
-## Part 2: Add the products FeedBouncer needs
+## Part 2: Add the use cases FeedBouncer needs
 
-> Not yet verified against Meta's dashboard as of 2026-10-21. Check: the Add products list, and the current names of Facebook Login for Business and Webhooks.
+> Verified 2026-11-28 against a live Meta dashboard. Meta no longer presents a flat products list for a new app; it asks you to add **use cases** instead, each of which bundles the products and permissions it needs. The products named below (Facebook Login for Business, Webhooks) still exist as the underlying mechanism, but you reach them through a use case, not a standalone "Add products" list.
 
-### Step 3: Add Facebook Login for Business
+### Step 3: Add the Pages use case
 
-**Goal:** Let people approve FeedBouncer's permissions by logging in with Facebook.
+**Goal:** Let people approve FeedBouncer's permissions by logging in with Facebook, and let Meta tell your instance about Page activity.
 
-On the app dashboard, find **Add products** (or **Products** in the left menu) and add **Facebook Login for Business**. FeedBouncer uses it so you can click **Connect** and approve the permissions listed under [Permissions and why](#permissions-and-why). The product's Settings page is where you add the redirect URI in Step 12.
+On the app dashboard, under **Use cases**, add **"Manage everything on your Page"**. This is the Pages API use case: it brings in Facebook Login and the Page object under Webhooks, and is where the `pages_*` permissions listed under [Permissions and why](#permissions-and-why) live. Its Settings page (opened by customizing the use case) is where you add the redirect URI in Step 12.
 
-> [SCREENSHOT: app dashboard, add products] Must show: The Add products list with Facebook Login for Business highlighted. Redact: the App ID and app name in the dashboard header, your name and avatar, and any email address.
+Do not add **"Authenticate and request data from users with Facebook Login"** instead. That is a separate, consumer-profile use case: it only ever offers consumer permissions (for example `public_profile`, `email`), and once it is added you cannot extend it with Pages permissions later -- the "Add more use cases" picker will say every available use case has already been added. If you started there by mistake, create a new app and add "Manage everything on your Page" to it instead.
 
-### Step 4: Add Webhooks
+If you want private replies (`pages_messaging`), also add **"Engage with customers on Messenger from Meta"** now (see the caveat under [Permissions and why](#permissions-and-why)). It is easiest to add both use cases together, before Part 3, rather than discovering the gap later from a failed login dialog.
 
-**Goal:** Let Meta tell your instance when a comment arrives.
+> [SCREENSHOT: app dashboard, use cases] Must show: The Use cases list with "Manage everything on your Page" added. Redact: the App ID and app name in the dashboard header, your name and avatar, and any email address.
 
-Add the **Webhooks** product the same way. Meta uses it to tell your instance about new comments. Do not subscribe to anything yet, because Meta verifies your callback URL while you save it and FeedBouncer is not configured until Part 4.
+### Step 4: Check the Webhooks object
 
-> [SCREENSHOT: app dashboard, webhooks product added] Must show: The dashboard product list with Webhooks added and nothing subscribed yet. Redact: the App ID and app name in the dashboard header, your name and avatar, and any email address.
+**Goal:** Make sure Meta will tell your instance about Page activity, not some other object.
 
-**Checkpoint:** You have an app in Development mode with Facebook Login for Business and Webhooks listed under Products.
+Open **Webhooks** (added by the Pages use case in Step 3). The object selector can default to something other than **Page** (for example **User**) on a fresh use case -- switch it to **Page** before continuing. Do not subscribe to anything yet: Meta verifies your callback URL while you save it, and FeedBouncer is not configured until Part 4.
+
+> [SCREENSHOT: app dashboard, webhooks object set to Page] Must show: The Webhooks product with the Page object selected and nothing subscribed yet. Redact: the App ID and app name in the dashboard header, your name and avatar, and any email address.
+
+**Checkpoint:** You have an app in Development mode with the "Manage everything on your Page" use case added, and Webhooks showing the Page object.
 
 ## Part 3: Collect your app credentials
 
-> Not yet verified against Meta's dashboard as of 2026-10-21. Check: where the App ID, App secret and Require App Secret setting live under App settings and whether they are still labelled this way.
+> Verified 2026-11-28 against a live Meta dashboard: the App ID, App secret and Require App Secret setting are where this part says. Step 6a (App Domains) was added after being verified live; it was not in earlier drafts of this guide.
 
 ### Step 5: Copy the App ID
 
@@ -139,6 +143,14 @@ Meta's documentation says it signs every webhook payload with this secret and se
 
 > [SCREENSHOT: app settings, basic, app secret] Must show: The Basic settings page with the App secret field still masked, before you choose Show. Redact: the app secret field (it must stay masked), the App ID and app name in the dashboard header, your name and avatar, and any email address.
 
+### Step 6a: Add your domain to App Domains
+
+**Goal:** Let Meta's login dialog load pages on your instance's domain at all.
+
+On the same **Basic** page, find **App Domains** and add your instance's domain (for example `feedbouncer.example.com`, no scheme or path). This is a separate check from the **Valid OAuth Redirect URIs** you add in Step 12: both must list your domain, or Facebook's login dialog fails with "Can't load URL -- The domain of this URL isn't included in the app's domains." Scroll down and choose **Save changes**.
+
+> [SCREENSHOT: app settings, basic, app domains] Must show: The Basic settings page with the App Domains field containing your instance's domain, and the Save changes button. Redact: the App ID and app name in the dashboard header, your name and avatar, and any email address.
+
 ### Step 7: Generate a verify token
 
 **Goal:** Invent the shared password Meta sends back during the webhook handshake, and keep it for later steps.
@@ -157,7 +169,7 @@ In **App settings**, then **Advanced**, make sure **Require App Secret** is on. 
 
 > [SCREENSHOT: app settings, advanced, require app secret] Must show: The Advanced settings page with Require App Secret switched on. Redact: the App ID and app name in the dashboard header, your name and avatar, and any email address.
 
-**Checkpoint:** App ID noted; app secret and verify token stored in your password manager or secret files, nowhere else.
+**Checkpoint:** App ID noted; app secret and verify token stored in your password manager or secret files, nowhere else; your domain saved under App Domains.
 
 ## Part 4: Configure FeedBouncer
 
@@ -218,13 +230,13 @@ curl -i "https://feedbouncer.example.com/api/v1/webhooks/facebook?hub.mode=subsc
 
 ## Part 5: Configure the webhook
 
-> Not yet verified against Meta's dashboard as of 2026-10-21. Check: the Webhooks and Facebook Login for Business Settings pages, the Page object and feed field names, and the Verify and save behaviour.
+> Verified 2026-11-28 against a live Meta dashboard. The Webhooks and Facebook Login Settings pages, the Page object and feed field names, and the Verify and save behaviour all matched this part as written.
 
 ### Step 12: Add the OAuth redirect URI
 
 **Goal:** Allow Meta to send people back to FeedBouncer after they approve the login.
 
-Open **Facebook Login for Business**, then **Settings**, and add this under **Valid OAuth Redirect URIs**: `https://feedbouncer.example.com/api/v1/oauth/facebook/callback`. It must match your `PUBLIC_WEB_URL` exactly. Save the changes. Without it, clicking Connect later fails with a redirect error.
+Open **Facebook Login** (reached from the "Manage everything on your Page" use case added in Step 3 -- it may be labelled **Facebook Login for Business** or plain **Facebook Login** depending on your dashboard), then **Settings**, and add this under **Valid OAuth Redirect URIs**: `https://feedbouncer.example.com/api/v1/oauth/facebook/callback`. It must match your `PUBLIC_WEB_URL` exactly. Save the changes. This is separate from **App Domains** (Step 6a): Meta checks both, and a mismatch in either one produces the same kind of "Can't load URL" error when you later click Connect.
 
 > [SCREENSHOT: facebook login for business, redirect uris] Must show: The Valid OAuth Redirect URIs field containing the Facebook callback URL and the Save changes button. Redact: the app ID and app name in the dashboard header, your name and avatar.
 
@@ -248,7 +260,7 @@ In the list of Page fields, find `feed` and choose **Subscribe**. This only regi
 
 ## Part 6: Connect your Facebook Page
 
-> Not yet verified against Meta's dashboard as of 2026-10-21. Check: the Facebook permission dialog wording and whether every permission can be declined individually.
+> Verified 2026-11-28 end to end against a live Meta app and a real Page: Connect, approve permissions, pick the Page, and the connection showed as connected. Whether every permission can be declined individually in the Facebook dialog was not specifically checked.
 
 ### Step 15: Connect Facebook in FeedBouncer
 
@@ -338,9 +350,11 @@ In FeedBouncer open your brand, then **Connections**, and choose **Connect Insta
 
 ## Permissions and why
 
-> Not yet verified against Meta's documentation as of 2026-10-21. Check: each permission name and whether Standard Access covers app-role users.
+> Verified 2026-11-28 for the Facebook Pages permissions (whether Standard Access covers app-role users was confirmed live: it does, for an admin/developer/tester of the app). The Instagram permission rows below are not yet verified.
 
 Across **Connect Facebook Page** and **Connect Instagram account**, FeedBouncer asks for exactly these permissions.
+
+`pages_messaging` requires the **"Engage with customers on Messenger from Meta"** use case to be added to the app (see [Step 3](#step-3-add-the-pages-use-case)), not just the Pages use case. Without it, Facebook's authorization dialog refuses the entire request with `Invalid Scopes: pages_messaging` -- not just that one permission -- because FeedBouncer asks for all six Facebook permissions together and aborts if any one is invalid.
 
 | Permission                  | Used for                   | Why FeedBouncer needs it                                          | App Review (per Meta's docs)                                                                 |
 | --------------------------- | -------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -394,7 +408,15 @@ If nothing appears, see [Troubleshooting](#troubleshooting).
 
 ## Troubleshooting
 
-> Not yet verified against Meta's dashboard as of 2026-10-21. Check: each Meta-side symptom and fix below by reproducing it on a test app.
+> The two new entries below ("Can't load URL" and "Invalid Scopes: pages_messaging") were reproduced and fixed live on 2026-11-28. The rest of this section is not yet verified; check each remaining symptom and fix by reproducing it on a test app.
+
+### "Can't load URL -- the domain of this URL isn't included in the app's domains"
+
+This is Facebook's **App Domains** check, not the OAuth redirect URI. Go to **App settings**, **Basic**, and add your instance's domain to **App Domains** (Step 6a), save, and retry Connect. If it still fails, also check **Valid OAuth Redirect URIs** under Facebook Login Settings (Step 12) -- Meta checks both, and either one being wrong or missing produces this same error.
+
+### "Invalid Scopes: pages_messaging"
+
+The app does not have the **"Engage with customers on Messenger from Meta"** use case added, so `pages_messaging` is not a valid permission for it yet even though FeedBouncer requests it. Add that use case under **Use cases** in the app dashboard (see [Step 3](#step-3-add-the-pages-use-case)) and retry Connect. FeedBouncer requests all six Facebook permissions in one authorization request, so a single invalid scope blocks the whole connection, not just private replies.
 
 ### Meta won't save the webhook callback URL
 
@@ -449,7 +471,7 @@ Review mode is probably on: look under **Suggestions**. Otherwise check that the
 
 ### URL blocked or a redirect URI error when connecting
 
-The redirect URI is missing from Facebook Login for Business, or `PUBLIC_WEB_URL` is still `http://localhost:3000` because of `compose.yaml` (see Step 10). Compare the URI in the error with Step 12.
+The redirect URI is missing from Facebook Login (see Step 12), the domain is missing from **App Domains** (see ["Can't load URL" above](#cant-load-url----the-domain-of-this-url-isnt-included-in-the-apps-domains)), or `PUBLIC_WEB_URL` is still `http://localhost:3000` because of `compose.yaml` (see Step 10). Compare the URI in the error with Step 12.
 
 ### Meta asks you to verify your identity or says the app is restricted
 
